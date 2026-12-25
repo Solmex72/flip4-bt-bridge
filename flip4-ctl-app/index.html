@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Flip4 Bridge</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:sans-serif;background:#111;color:#eee;text-align:center}
+h1{font-size:16px;padding:8px 0;margin:0;background:#1b1b1b;border-bottom:1px solid #333}
+.big{font-size:14px;width:92%;margin:12px auto;padding:14px;border:0;border-radius:10px;color:#fff;display:block}
+.on{background:#1f8a4c}.off{background:#b23b3b}.dim{background:#444}
+.row{display:flex;justify-content:space-between;width:92%;margin:7px auto;padding:8px 11px;background:#1b1b1b;border-radius:8px;font-size:13px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;vertical-align:middle}
+.g{background:#2ecc71}.r{background:#e74c3c}.y{background:#f1c40f}
+#warn{display:none;width:92%;margin:9px auto;padding:9px;background:#5a3a00;border-radius:8px;font-size:12px}
+small{color:#888;font-size:12px}
+/* focusable for KaiOS D-pad */
+button:focus,.row:focus{outline:2px solid #4a90d9}
+</style>
+</head>
+<body>
+<h1>Flip&nbsp;4 Bluetooth Bridge</h1>
+<div id="warn">Turn OFF phone Bluetooth in Settings first &mdash; the bridge needs the radio to itself.</div>
+<button id="toggle" class="big dim" tabindex="1">&hellip;</button>
+<div class="row"><span>Bridge daemon</span><span id="d_bridge" class="dot y"></span></div>
+<div class="row"><span>Adapter radio</span><span id="d_adapter" class="dot y"></span></div>
+<div class="row"><span>S26+ channels</span><span id="d_clients">&ndash;</span></div>
+<p><small id="st">connecting&hellip;</small></p>
+<script>
+var API = 'http://127.0.0.1:8099';
+var S = {};
+
+/* mozSystem XHR bypasses CORS so a packaged app can reach the local daemon. */
+function call(method, path, cb) {
+  var xhr;
+  try { xhr = new XMLHttpRequest({ mozSystem: true }); }
+  catch (e) { xhr = new XMLHttpRequest(); }
+  xhr.open(method, API + path, true);
+  xhr.timeout = 3000;
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState === 4) {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try { cb(null, JSON.parse(xhr.responseText)); }
+        catch (e2) { cb(null, {}); }
+      } else { cb(xhr.status || 'err'); }
+    }
+  };
+  xhr.onerror = function () { cb('neterr'); };
+  xhr.ontimeout = function () { cb('timeout'); };
+  xhr.send();
+}
+
+function dot(id, on) { document.getElementById(id).className = 'dot ' + (on ? 'g' : 'r'); }
+
+function render() {
+  dot('d_bridge', S.bridge);
+  dot('d_adapter', S.adapter);
+  document.getElementById('d_clients').textContent = (S.clients || 0) + ' / 3';
+  var b = document.getElementById('toggle');
+  if (S.bridge) { b.textContent = 'Bridge ON — tap to stop'; b.className = 'big on'; }
+  else { b.textContent = 'Bridge OFF — tap to start'; b.className = 'big off'; }
+  document.getElementById('warn').style.display = S.contention ? 'block' : 'none';
+  document.getElementById('st').textContent = S.contention
+    ? 'phone Bluetooth is holding the radio'
+    : (S.bridge ? ((S.clients || 0) + ' channel(s) connected') : 'idle');
+}
+
+function poll() {
+  call('GET', '/status', function (err, j) {
+    if (err) { document.getElementById('st').textContent = 'control daemon unreachable'; return; }
+    S = j; render();
+  });
+}
+
+function toggle() {
+  var ep = S.bridge ? '/off' : '/on';
+  var b = document.getElementById('toggle');
+  b.textContent = 'working…'; b.className = 'big dim';
+  call('POST', ep, function () { setTimeout(poll, 800); });
+}
+
+var tb = document.getElementById('toggle');
+tb.addEventListener('click', toggle);
+/* KaiOS: center/enter key activates the focused toggle */
+document.addEventListener('keydown', function (e) {
+  if ((e.key === 'Enter' || e.key === 'Accept') && document.activeElement === tb) toggle();
+});
+tb.focus();
+poll();
+setInterval(poll, 2000);
+</script>
+</body>
+</html>

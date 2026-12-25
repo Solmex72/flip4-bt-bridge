@@ -1,0 +1,36 @@
+# Builds the iPhone app on a macOS runner (no Mac needed locally) and uploads an unsigned .ipa.
+# Install it with Sideloadly (Windows), which signs it with your Apple ID.
+name: iOS app
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Protocol self-check
+        run: swiftc ios/Flip4Link/Protocol.swift ios/Checks/main.swift -o /tmp/check && /tmp/check
+
+      - name: Generate Xcode project
+        run: brew install xcodegen && cd ios && xcodegen generate
+
+      - name: Build (unsigned, device)
+        run: |
+          cd ios
+          xcodebuild -project Flip4Link.xcodeproj -target Flip4Link -configuration Release -sdk iphoneos \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 \
+            || { grep -E "error:" build.log | sort -u | head -60; tail -25 build.log; exit 1; }
+          grep -E "warning:" build.log | sort -u | head -30 || true
+          mkdir -p Payload && cp -R build/Release-iphoneos/Flip4Link.app Payload/
+          zip -qry Flip4Link-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Flip4Link-unsigned-ipa
+          path: ios/Flip4Link-unsigned.ipa

@@ -1,0 +1,19 @@
+{
+  "name": "Flip4 Bridge",
+  "description": "Control the Flip 4 Bluetooth bridge: toggle on/off and watch channel status.",
+  "launch_path": "/index.html",
+  "type": "privileged",
+  "icons": {
+    "56": "/icon-56.png",
+    "112": "/icon-112.png"
+  },
+  "developer": {
+    "name": "Flip4 Bridge"
+  },
+  "permissions": {
+    "systemXHR": {
+      "description": "Reach the local bridge control daemon on 127.0.0.1:8099"
+    }
+  },
+  "version": "1.0.0"
+}

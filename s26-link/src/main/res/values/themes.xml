@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Retro6 / iOS 6 look: Ios6Style draws its own navigation bar and handles insets.
+         DayNight so the window background and standard widgets follow the system dark-mode
+         setting; the activities paint their own iOS 6 surfaces over it. -->
+    <style name="Theme.Flip4Bridge" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorAccent">#FF2F6FD6</item>
+        <item name="colorPrimary">#FF6D84A2</item>
+        <item name="colorPrimaryDark">#FF6D84A2</item>
+    </style>
+</resources>
